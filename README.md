@@ -4,8 +4,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/xpointsolution/adatrack/releases"><img src="https://img.shields.io/github/v/release/xpointsolution/adatrack?style=flat-square" alt="Latest Release"></a>
-  <a href="https://github.com/xpointsolution/adatrack/pkgs/container/adatrack"><img src="https://img.shields.io/badge/GHCR-Docker%20Image-blue?style=flat-square&logo=docker" alt="Docker Image"></a>
+  <a href="https://github.com/AdaTrack/adatrack/releases"><img src="https://img.shields.io/github/v/release/AdaTrack/adatrack?style=flat-square" alt="Latest Release"></a>
+  <a href="https://github.com/AdaTrack/adatrack/pkgs/container/adatrack"><img src="https://img.shields.io/badge/GHCR-Docker%20Image-blue?style=flat-square&logo=docker" alt="Docker Image"></a>
   <a href="https://discord.gg/sdZjavNUtS"><img src="https://img.shields.io/discord/1476212814413561856?style=flat-square&logo=discord&label=Discord" alt="Discord"></a>
 </p>
 
@@ -106,7 +106,7 @@ AdaTrack is a production-grade IoT platform for high-throughput telemetry ingest
 version: '3.8'
 services:
   adatrack:
-    image: ghcr.io/xpointsolution/adatrack:latest
+    image: ghcr.io/AdaTrack/adatrack:latest
     ports:
       - "8080:8080"
       - "1234:1234/udp"
@@ -141,7 +141,7 @@ Open `http://localhost:8080` to access the dashboard.
 
 ### Standalone Binary
 
-Download the latest binaries for your platform from [Releases](https://github.com/xpointsolution/adatrack/releases):
+Download the latest binaries for your platform from [Releases](https://github.com/AdaTrack/adatrack/releases):
 
 | Platform | Architecture | Server | Management CLI |
 | :--- | :--- | :--- | :--- |
@@ -384,7 +384,7 @@ Full documentation is available at **[adatrack-io.gitbook.io](https://adatrack-i
 ## Community & Support
 
 - [Discord](https://discord.gg/sdZjavNUtS) — Chat with the team and other developers
-- [GitHub Issues](https://github.com/xpointsolution/adatrack/issues) — Bug reports and feature requests
+- [GitHub Issues](https://github.com/AdaTrack/adatrack/issues) — Bug reports and feature requests
 - [Email Support](mailto:support@adatrack.io) — For Enterprise and Standard license holders
 
 ## Security
