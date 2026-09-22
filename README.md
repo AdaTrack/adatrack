@@ -106,7 +106,7 @@ AdaTrack is a production-grade IoT platform for high-throughput telemetry ingest
 version: '3.8'
 services:
   adatrack:
-    image: ghcr.io/AdaTrack/adatrack:latest
+    image: ghcr.io/adatrack/adatrack:latest
     ports:
       - "8080:8080"
       - "1234:1234/udp"
@@ -295,7 +295,7 @@ docker exec adatrack ./adatrack-ctl doctor
 docker exec adatrack ./adatrack-ctl tiles status --data-path=/data/tiles
 ```
 
-See the [full CLI reference](https://adatrack-io.gitbook.io/) for all commands and flags.
+See the [full CLI reference](https://adatrack.gitbook.io/) for all commands and flags.
 
 ---
 
@@ -323,7 +323,7 @@ ADATRACK_LICENSE_KEY=eyJhbGciOiJFZERTQSIs...
 ADATRACK_LICENSE_FILE=/path/to/license.adatrack.lic
 ```
 
-See the [Licensing documentation](https://adatrack-io.gitbook.io/) for full details.
+See the [Licensing documentation](https://adatrack.gitbook.io/) for full details.
 
 ---
 
@@ -367,19 +367,19 @@ sudo sysctl -w net.core.netdev_max_backlog=5000
 
 ## Documentation
 
-Full documentation is available at **[adatrack-io.gitbook.io](https://adatrack-io.gitbook.io/)**.
+Full documentation is available at **[adatrack.gitbook.io](https://adatrack.gitbook.io/)**.
 
-- [Self-Hosted Deployment Guide](https://adatrack-io.gitbook.io/)
-- [adatrack-ctl CLI Reference](https://adatrack-io.gitbook.io/)
-- [Licensing & Tiers](https://adatrack-io.gitbook.io/)
-- [UDP Protocol & HMAC Authentication](https://adatrack-io.gitbook.io/)
-- [Writing Payload Decoders](https://adatrack-io.gitbook.io/)
-- [Geofencing & Alerts](https://adatrack-io.gitbook.io/)
-- [Workflow Automation](https://adatrack-io.gitbook.io/)
-- [Travel Log & Trip Analytics](https://adatrack-io.gitbook.io/)
-- [Plugin Development](https://adatrack-io.gitbook.io/)
-- [MQTT Integration](https://adatrack-io.gitbook.io/)
-- [Teltonika Codec8 Setup](https://adatrack-io.gitbook.io/)
+- [Self-Hosted Deployment Guide](https://adatrack.gitbook.io/)
+- [adatrack-ctl CLI Reference](https://adatrack.gitbook.io/)
+- [Licensing & Tiers](https://adatrack.gitbook.io/)
+- [UDP Protocol & HMAC Authentication](https://adatrack.gitbook.io/)
+- [Writing Payload Decoders](https://adatrack.gitbook.io/)
+- [Geofencing & Alerts](https://adatrack.gitbook.io/)
+- [Workflow Automation](https://adatrack.gitbook.io/)
+- [Travel Log & Trip Analytics](https://adatrack.gitbook.io/)
+- [Plugin Development](https://adatrack.gitbook.io/)
+- [MQTT Integration](https://adatrack.gitbook.io/)
+- [Teltonika Codec8 Setup](https://adatrack.gitbook.io/)
 
 ## Community & Support
 
