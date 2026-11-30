@@ -11,13 +11,13 @@
 
 ---
 
-AdaTrack is a production-grade IoT platform for high-throughput telemetry ingestion and real-time geospatial analytics. It processes millions of UDP packets per second, decodes proprietary binary payloads using dynamic JavaScript decoders, and streams live data to a WebGL-powered dashboard — all in a single Go binary with no microservice complexity.
+AdaTrack is a production-grade IoT platform for high-throughput telemetry ingestion and real-time geospatial analytics. It ingests UDP, MQTT and TCP telemetry, decodes proprietary binary payloads using dynamic JavaScript decoders, and streams live data to a WebGL-powered dashboard — all in a single Go binary with no microservice complexity.
 
 ## Key Features
 
 ### Telemetry Ingestion
 
-- **UDP-First, High-Throughput** — Kernel-tuned Go backend with batch syscalls (`recvmmsg`), sharded worker pools, and HMAC-SHA256 replay protection. Handles millions of packets per second on standard hardware.
+- **UDP-First, High-Throughput** — Kernel-tuned Go backend with batch syscalls (`recvmmsg`), sharded worker pools, and HMAC-SHA256 replay protection.
 - **Embedded MQTT Broker** — Native MQTT v5/v3.1.1 support via an embedded pure-Go broker. No Mosquitto, no AWS IoT Core — just one binary. Devices authenticate with Device ID + Secret over TLS.
 - **Teltonika Codec8 TCP** — Native ingestion for Teltonika GPS trackers (FMB920, FMT100, FMB140, and others) via the Codec8 plugin. Handles IMEI handshake, Codec8/Codec8E frame parsing, CRC validation, and per-packet ACK. IMEI → device UUID resolution happens automatically.
 
@@ -102,42 +102,66 @@ AdaTrack is a production-grade IoT platform for high-throughput telemetry ingest
 
 ### Docker (Recommended)
 
+Create a `docker-compose.yml`:
+
 ```yaml
-version: '3.8'
 services:
   adatrack:
     image: ghcr.io/adatrack/adatrack:latest
     ports:
-      - "8080:8080"
-      - "1234:1234/udp"
-      # Uncomment if the MQTT plugin is enabled:
+      - "8080:8080"       # Dashboard & API
+      - "9000:9000/udp"   # UDP ingestion
+      # Uncomment if the MQTT plugin is enabled (Standard+ license):
       # - "1883:1883"
-      # Uncomment if the Codec8 (Teltonika) plugin is enabled:
+      # Uncomment if the Codec8 (Teltonika) plugin is enabled (Standard+ license):
       # - "6868:6868"
     environment:
-      - ADATRACK_RUN_MODE=SELF_HOSTED
-      - ADATRACK_DB_URL=postgres://user:pass@db:5432/adatrack?sslmode=disable
-      - JWT_SECRET=your-secure-secret
+      ADATRACK_RUN_MODE: SELF_HOSTED
+      DB_HOST: db
+      DB_USER: postgres
+      DB_PASSWORD: change-me          # must match POSTGRES_PASSWORD below
+      DB_NAME: adatrack
+      DB_SSLMODE: disable
+      JWT_SECRET: change-me-to-a-random-string-of-32-chars-or-more
+      TILES_DATA_PATH: /data/tiles
+      TILES_FONTS_PATH: /data/tiles/fonts
+      TILES_SPRITES_PATH: /data/tiles/sprites
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     volumes:
       - tiles:/data/tiles
   db:
-    image: timescale/timescaledb:latest-pg16
+    # Use the -ha image: it ships PostGIS, which AdaTrack requires.
+    image: timescale/timescaledb-ha:pg16
     environment:
-      - POSTGRES_PASSWORD=pass
+      POSTGRES_DB: adatrack
+      POSTGRES_PASSWORD: change-me
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata:/home/postgres/pgdata/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d adatrack"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 volumes:
   pgdata:
   tiles:
 ```
 
 ```bash
-docker-compose up -d
+docker compose up -d
 ```
 
-Open `http://localhost:8080` to access the dashboard.
+The container creates the database schema on first start. Then create your first administrator (there is no default account) and open `http://localhost:8080`:
+
+```bash
+docker compose exec adatrack ./adatrack-ctl user create \
+  --email you@example.com --username siteadmin --role ADMIN
+# prompts for a password; sign in with the username
+```
+
+> Without a license the server runs as the free Community Edition. Bundled plugins (MQTT, Codec8, Queclink, Chat Bot, AI Assistant, Floorplans) need a Standard or Enterprise license — see [Licensing](#licensing).
 
 ### Standalone Binary
 
@@ -162,11 +186,11 @@ In self-hosted mode, AdaTrack renders maps using OpenStreetMap data served direc
 After starting AdaTrack, download the map tiles for your region:
 
 ```bash
-# 1. Download the world base layer (~100 MB) for global coverage when zoomed out
-docker exec adatrack ./adatrack-ctl tiles download --region=world-base --data-path=/data/tiles --yes
+# 1. Download the world base layer (~45 MB) for global coverage when zoomed out
+docker compose exec adatrack ./adatrack-ctl tiles download --region=world-base --data-path=/data/tiles --yes
 
 # 2. Download your regional tiles for detailed roads, buildings, and labels
-docker exec adatrack ./adatrack-ctl tiles download --region=united-states --data-path=/data/tiles --yes
+docker compose exec adatrack ./adatrack-ctl tiles download --region=united-states --data-path=/data/tiles --yes
 ```
 
 The map renders immediately — no restart needed. Three styles are included: Positron (light), Dark Matter (dark), and OSM Bright (streets), with globe projection and automatic theme switching.
@@ -177,7 +201,7 @@ Use `adatrack-ctl tiles download --region=list` to see all options. Some example
 
 | Region | Estimated Size |
 | :--- | :--- |
-| `world-base` | ~100 MB |
+| `world-base` | ~45 MB |
 | `united-kingdom` | ~1.1 GB |
 | `germany` | ~3.8 GB |
 | `united-states` | ~8.5 GB |
@@ -189,10 +213,10 @@ If your server has no internet access, download tiles on a connected machine and
 
 ```bash
 # On a connected machine
-adatrack-ctl tiles download --region=united-states --output=/tmp/tiles
+adatrack-ctl tiles download --region=united-states --data-path=/tmp/tiles
 
 # Transfer to the air-gapped server and import
-adatrack-ctl tiles download --file=/path/to/united-states.pmtiles
+adatrack-ctl tiles download --file=/path/to/united-states.pmtiles --data-path=/data/tiles
 ```
 
 > SaaS deployments continue to use Mapbox with zero changes. The self-hosted tile server activates automatically when no Mapbox token is configured.
@@ -254,7 +278,7 @@ adatrack-ctl validate
 adatrack-ctl install --create-extensions
 
 # 4. Create the initial admin user
-adatrack-ctl user create --email admin@example.com --role ADMIN
+adatrack-ctl user create --email admin@example.com --username siteadmin --role ADMIN
 
 # 5. Download map tiles
 adatrack-ctl tiles download --region=world-base
@@ -290,9 +314,9 @@ adatrack-ctl doctor --json
 The tool is included in the Docker image and can be used via `docker exec`:
 
 ```bash
-docker exec adatrack ./adatrack-ctl status
-docker exec adatrack ./adatrack-ctl doctor
-docker exec adatrack ./adatrack-ctl tiles status --data-path=/data/tiles
+docker compose exec adatrack ./adatrack-ctl status
+docker compose exec adatrack ./adatrack-ctl doctor
+docker compose exec adatrack ./adatrack-ctl tiles status --data-path=/data/tiles
 ```
 
 See the [full CLI reference](https://adatrack.gitbook.io/) for all commands and flags.
@@ -305,11 +329,11 @@ AdaTrack uses a license-based system for self-hosted deployments:
 
 | Tier | Cost | Devices | Geofences | Retention | Highlights |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Community** | Free | 5 | 5 | 30 days | All core features; no license key required |
-| **Standard** | Paid | 250 | 150 | 2 years | Codec8 & MQTT plugins; per-device trip detection tuning |
+| **Community** | Free | 5 | 5 | 30 days | Core platform; no license key required. No bundled plugins |
+| **Standard** | Paid | 250 | 150 | 2 years | Bundled plugins: MQTT, Codec8, Queclink, Chat Bot, AI Assistant, Floorplans; higher limits |
 | **Enterprise** | Contact sales | Unlimited | Unlimited | Custom | Unlimited everything, SLA support, custom retention |
 
-**No license key required to get started.** AdaTrack runs as the free Community Edition out of the box — all platform features are available, only resource limits differ between tiers.
+**No license key required to get started.** AdaTrack runs as the free Community Edition out of the box with the full core platform (tracking, decoders, geofencing, alerts, workflows, dashboards, reports, travel log). Resource limits grow with the tier, and the bundled plugins listed above need a Standard or Enterprise license.
 
 Licenses are fully offline — no internet connection or call-home checks are ever required. Verification runs locally using Ed25519 signatures.
 
@@ -329,7 +353,7 @@ See the [Licensing documentation](https://adatrack.gitbook.io/) for full details
 
 ## Prerequisites
 
-- **PostgreSQL 16+** with [TimescaleDB](https://www.timescale.com/) and [PostGIS](https://postgis.net/) extensions
+- **PostgreSQL 15+** (16 recommended) with [TimescaleDB](https://www.timescale.com/) and [PostGIS](https://postgis.net/) extensions
 - **Public IP** for IoT devices to send UDP or MQTT packets (if receiving external telemetry)
 
 ## Configuration
@@ -337,17 +361,19 @@ See the [Licensing documentation](https://adatrack.gitbook.io/) for full details
 | Variable | Description | Default |
 | :--- | :--- | :--- |
 | `ADATRACK_RUN_MODE` | Set to `SELF_HOSTED` for self-hosted mode | `SAAS` |
-| `ADATRACK_DB_URL` | PostgreSQL connection string | *(required)* |
+| `DB_HOST` / `DB_PORT` | PostgreSQL host and port | `localhost` / `5432` |
+| `DB_USER` / `DB_PASSWORD` | PostgreSQL credentials | `postgres` / *(required)* |
+| `DB_NAME` | Database name | `adatrack` |
+| `DB_SSLMODE` | PostgreSQL SSL mode. Set `disable` for a local database container | `disable` (the Docker image's startup script passes `prefer` when unset, which fails, so set it explicitly) |
 | `JWT_SECRET` | Secret key for authentication tokens | *(required)* |
 | `ADATRACK_LICENSE_KEY` | License token (inline) | *(none)* |
 | `ADATRACK_LICENSE_FILE` | Path to `.adatrack.lic` file | *(none)* |
-| `ADATRACK_PORT` | HTTP port | `8080` |
-| `ADATRACK_UDP_PORT` | UDP ingestion port | `1234` |
-| `ADATRACK_LOG_LEVEL` | `DEBUG`, `INFO`, `WARN`, `ERROR` | `INFO` |
+| `SERVER_PORT` | HTTP port | `8080` |
+| `UDP_PORT` | UDP ingestion port | `9000` |
 | `EMAIL_PROVIDER` | `mailgun` or `smtp` | *(none)* |
 | `SMTP_HOST` / `SMTP_PORT` | SMTP server coordinates (when `EMAIL_PROVIDER=smtp`) | *(none)* |
 | `TILES_ENABLED` | Enable the self-hosted map tile server | `true` in self-hosted mode |
-| `TILES_DATA_PATH` | Directory containing tile files | `./data/tiles` |
+| `TILES_DATA_PATH` | Directory containing tile files (set to `/data/tiles` in Docker) | `./data/tiles` |
 
 > **Tip:** Use `adatrack-ctl init-config` to generate a complete `.env` file with all supported variables, defaults, and documentation comments.
 
