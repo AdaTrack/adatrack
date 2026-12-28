@@ -122,7 +122,7 @@ services:
       DB_PASSWORD: change-me          # must match POSTGRES_PASSWORD below
       DB_NAME: adatrack
       DB_SSLMODE: disable
-      JWT_SECRET: change-me-to-a-random-string-of-32-chars-or-more
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       TILES_DATA_PATH: /data/tiles
       TILES_FONTS_PATH: /data/tiles/fonts
       TILES_SPRITES_PATH: /data/tiles/sprites
@@ -149,9 +149,14 @@ volumes:
   tiles:
 ```
 
+Create a signing secret, then start:
+
 ```bash
+echo "JWT_SECRET=$(openssl rand -base64 32)" >> .env   # once; keep this file
 docker compose up -d
 ```
+
+> **Upgrading from v1.12 or earlier?** The server no longer starts with an example or short `JWT_SECRET`. Follow the [upgrade steps](https://adatrack.gitbook.io/docs/changelog) before you pull the new image.
 
 The container creates the database schema on first start. Then create your first administrator (there is no default account) and open `http://localhost:8080`:
 
